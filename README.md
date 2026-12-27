@@ -23,7 +23,7 @@ Was eine Automation macht, warum es sie gibt und **was man dafür braucht**, ste
 | | Automation | Code | Beschreibung |
 |:-:|---|:-:|:-:|
 | ⚡ | **Geschirrspüler startet mit Sonnenstrom**<br><sub>Start bei PV-Überschuss oder günstigem Börsenstrom, per Taster scharf geschaltet</sub> | [📂 Code](geschirrspueler/) | [🌐 hauski.at](https://www.hauski.at/automationen/geschirrspueler/) |
-| 🎯 | **Game on: Dartraum mit einem Befehl**<br><sub>Licht, PC, Fernseher, Lautsprecher und Playlist mit einem Sprachbefehl</sub> | [📂 Code](dartraum/) | [🌐 hauski.at](https://www.hauski.at/automationen/dartraum/) |
+| 🎯 | **Game on: Dartraum mit einem Befehl**<br><sub>Licht, PC, Fernseher, Lautsprecher und Playlist mit einem Sprachbefehl</sub> | [📂 Code](dartraum/) | [🌐 hauski.at](https://www.hauski.at/automationen/dartraum/)<br>[▶️ Video](https://www.youtube.com/watch?v=6-kDXVIaj8E) |
 | 🔥 | **Heizung: eine Automation pro Raum**<br><sub>Wochenplan, Anwesenheit, Fenster und Außentemperatur, neustartfest</sub> | [📂 Code](heizung/) | [🌐 hauski.at](https://www.hauski.at/automationen/heizung/) |
 
 Weitere Automationen kommen nach und nach dazu.
