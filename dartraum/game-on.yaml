@@ -1,0 +1,66 @@
+# HausKI · Skript "Game On Dartraum"
+# Beschreibung: https://www.hauski.at/automationen/dartraum/
+#
+# Eigene Entitäten und Werte einsetzen:
+#   light.led_dartraum                    LED-Streifen am Oche
+#   light.licht_dartscheibe               Licht der Dartscheibe
+#   AA:BB:CC:DD:EE:FF                     MAC-Adresse des Dart-PCs (Platzhalter, Integration "Wake on LAN" nötig)
+#   media_player.android_tv_dartraum      Android-TV (Integration "Android Debug Bridge")
+#   remote.lautsprecher_dartraum          IR-Sender; device/command wie in HA angelernt
+#   spotify:playlist:...                  eigene Playlist
+alias: Game On Dartraum
+mode: single
+sequence:
+  - target:
+      entity_id: light.led_dartraum
+    data:
+      rgb_color:
+        - 0
+        - 0
+        - 255
+      brightness_pct: 40
+    action: light.turn_on
+  - target:
+      entity_id: light.licht_dartscheibe
+    action: light.turn_on
+  - action: wake_on_lan.send_magic_packet
+    data:
+      mac: AA:BB:CC:DD:EE:FF
+  - target:
+      entity_id: media_player.android_tv_dartraum
+    action: media_player.turn_on
+  - delay: '00:00:08'
+  - target:
+      entity_id: remote.lautsprecher_dartraum
+    data:
+      device: trust_speaker
+      command: power
+      num_repeats: 3
+      delay_secs: 0.4
+    action: remote.send_command
+  - delay: '00:00:02'
+  - target:
+      entity_id: media_player.android_tv_dartraum
+    data:
+      command: input keyevent 24
+    action: androidtv.adb_command
+  - delay: '00:00:02'
+  - target:
+      entity_id: media_player.android_tv_dartraum
+    data:
+      command: am start -n com.spotify.tv.android/.SpotifyTVActivity
+    action: androidtv.adb_command
+  - delay: '00:00:03'
+  - target:
+      entity_id: media_player.android_tv_dartraum
+    data:
+      command: >
+        am start -a android.intent.action.VIEW -d
+        'spotify:playlist:3nUcISZrY4pNnxpgASiMqb'
+    action: androidtv.adb_command
+  - delay: '00:00:03'
+  - target:
+      entity_id: media_player.android_tv_dartraum
+    data:
+      command: input keyevent KEYCODE_DPAD_CENTER
+    action: androidtv.adb_command

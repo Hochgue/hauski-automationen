@@ -1,0 +1,58 @@
+# HausKI · Geschirrspüler automatisch starten
+# Beschreibung: https://www.hauski.at/automationen/geschirrspueler/
+#
+# Eigene Entitäten einsetzen:
+#   sensor.epex_spot_data_market_price            Börsenstrompreis (EPEX Spot)
+#   binary_sensor.geschirrspueler_pv_ueberschuss  PV-Überschuss vorhanden (eigener Template-Sensor)
+#   input_boolean.geschirrspuler_bereit           Helfer "Geschirrspüler bereit"
+#   switch.steckdose_geschirrspuler               Zigbee-Steckdose des Geschirrspülers
+#   sensor.energy_production_today_remaining(_2)  PV-Restprognose heute, z. B. Forecast.Solar (zwei Dachflächen)
+alias: Geschirrspüler automatisch starten
+description: Intelligenter Start nach PV-Prognose und EPEX
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.epex_spot_data_market_price
+    below: 0.25
+  - trigger: state
+    entity_id: binary_sensor.geschirrspueler_pv_ueberschuss
+    to: 'on'
+  - trigger: state
+    entity_id: input_boolean.geschirrspuler_bereit
+    to: 'on'
+  - trigger: time_pattern
+    minutes: /1
+conditions:
+  - condition: state
+    entity_id: input_boolean.geschirrspuler_bereit
+    state: 'on'
+  - condition: state
+    entity_id: switch.steckdose_geschirrspuler
+    state: 'off'
+  - condition: or
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.geschirrspueler_pv_ueberschuss
+        state: 'on'
+      - condition: and
+        conditions:
+          - condition: numeric_state
+            entity_id: sensor.epex_spot_data_market_price
+            below: 0.25
+          - condition: template
+            value_template: |
+              {% set pv_rest =
+                states('sensor.energy_production_today_remaining') | float(0)
+                + states('sensor.energy_production_today_remaining_2') | float(0)
+              %} {{ pv_rest < 3.0 }}
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.steckdose_geschirrspuler
+  - wait_template: |
+      {{ is_state('switch.steckdose_geschirrspuler', 'on') }}
+    timeout: '00:00:15'
+    continue_on_timeout: false
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.geschirrspuler_bereit
+mode: single

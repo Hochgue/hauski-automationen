@@ -1,0 +1,20 @@
+# HausKI · Heizung: Komfort-Sensor pro Raum (Template-Binärsensor)
+# Beschreibung: https://www.hauski.at/automationen/heizung/
+#
+# Gehört in die templates.yaml (bzw. unter "template:" in der configuration.yaml).
+# Warum ein eigener Sensor? Die Automation fragt nicht mehr "wie lange ist der
+# Präsenzmelder schon an?" über last_changed ab. Das ging nach einem Neustart
+# von Home Assistant oder Zigbee2MQTT schief: Alle Sensoren waren kurz
+# "unbekannt", galten danach als frisch geändert, und jeder Raum schaltete auf
+# Komfort. delay_on macht dasselbe sauber und übersteht jeden Neustart.
+#
+# Eigene Entitäten einsetzen:
+#   binary_sensor.praesenz_raum   Präsenzmelder (oder z. B. ein Lichtschalter)
+#   delay_on                      wie lange jemand da sein muss, bis Komfort gilt
+- binary_sensor:
+    - name: "HausKI Komfort Raum"
+      unique_id: hauski_komfort_raum
+      default_entity_id: binary_sensor.hauski_komfort_raum
+      device_class: occupancy
+      state: "{{ is_state('binary_sensor.praesenz_raum', 'on') }}"
+      delay_on: "00:02:00"

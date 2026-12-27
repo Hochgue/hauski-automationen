@@ -1,0 +1,41 @@
+# HausKI · Geschirrspüler-Steckdose per Taster
+# Beschreibung: https://www.hauski.at/automationen/geschirrspueler/
+#
+# Eigene Entitäten einsetzen:
+#   zigbee2mqtt/Schalter Geschirrspüler/action    MQTT-Topic des Zigbee-Tasters (Zigbee2MQTT)
+#   1_short_release                               Aktion "kurz gedrückt" (je nach Taster anders)
+#   switch.steckdose_geschirrspuler               Zigbee-Steckdose des Geschirrspülers
+#   input_boolean.geschirrspuler_bereit           Helfer "Geschirrspüler bereit"
+alias: Geschirrspüler Steckdose per Taster
+description: Manuelles Schalten und automatische Startvorbereitung
+triggers:
+  - trigger: mqtt
+    topic: zigbee2mqtt/Schalter Geschirrspüler/action
+    payload: 1_short_release
+conditions: []
+actions:
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: switch.steckdose_geschirrspuler
+            state: 'on'
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.steckdose_geschirrspuler
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.geschirrspuler_bereit
+      - conditions:
+          - condition: state
+            entity_id: switch.steckdose_geschirrspuler
+            state: 'off'
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.steckdose_geschirrspuler
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.geschirrspuler_bereit
+mode: single
+max_exceeded: silent

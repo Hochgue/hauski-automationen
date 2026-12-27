@@ -1,0 +1,49 @@
+# HausKI · Heizung: Wächter für den externen Temperatursensor
+# Beschreibung: https://www.hauski.at/automationen/heizung/
+#
+# Für Thermostate, die nach einem externen Raumsensor regeln (z. B. Sonoff TRVZB
+# über Zigbee2MQTT). Springt einer auf seinen internen Fühler zurück, regelt er
+# falsch (der Fühler sitzt direkt am warmen Heizkörper). Die Automation stellt
+# ihn zurück und schickt eine Nachricht.
+#
+# Eigene Entitäten einsetzen:
+#   select.hk_raum_1/2_temperature_sensor_select   Auswahl "Temperatursensor" je Thermostat
+#   notify.mobile_app_handy                        eigener Benachrichtigungsdienst
+alias: Heizung TRV Wächter - externer Temperatursensor
+description: >
+  Stellt Thermostate, die auf den internen Fühler umgesprungen sind,
+  wieder auf den externen Raumsensor und schickt eine Nachricht.
+mode: queued
+max: 5
+triggers:
+  - trigger: state
+    entity_id:
+      - select.hk_raum_1_temperature_sensor_select
+      - select.hk_raum_2_temperature_sensor_select
+    not_to:
+      - remote_temperature
+      - unavailable
+      - unknown
+    for:
+      minutes: 2
+conditions: []
+actions:
+  - variables:
+      raum: "{{ trigger.to_state.name | replace(' Temperature sensor select', '') | replace(' Temperature sensor', '') }}"
+      wert: "{{ trigger.to_state.state }}"
+  - action: select.select_option
+    target:
+      entity_id: "{{ trigger.entity_id }}"
+    data:
+      option: remote_temperature
+  - delay:
+      seconds: 30
+  - action: notify.mobile_app_handy
+    data:
+      title: "🌡️ HausKI Heizung"
+      message: >
+        {{ raum }} hat auf „{{ wert }}" umgeschaltet und regelt nicht mehr nach dem
+        Raumsensor. Automatisch zurückgestellt, jetzt:
+        {{ states(trigger.entity_id) }}.
+        {% if wert == 'remote_source_offline' %}Hinweis: Der Thermostat bekommt keine
+        Raumtemperatur mehr. Raumsensor und Sync-Automation prüfen.{% endif %}

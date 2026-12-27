@@ -1,0 +1,30 @@
+# HausKI · Skript "Game Off Dartraum"
+# Beschreibung: https://www.hauski.at/automationen/dartraum/
+#
+# Eigene Entitäten einsetzen: siehe game-on.yaml, zusätzlich
+#   light.licht_dartraum                  normales Raumlicht
+alias: Game Off Dartraum
+mode: single
+sequence:
+  - target:
+      entity_id: light.led_dartraum
+    action: light.turn_off
+  - target:
+      entity_id: light.licht_dartscheibe
+    action: light.turn_off
+  - target:
+      entity_id: remote.lautsprecher_dartraum
+    data:
+      device: trust_speaker
+      command: power
+      num_repeats: 2
+      delay_secs: 0.3
+    action: remote.send_command
+  - target:
+      entity_id: media_player.android_tv_dartraum
+    action: media_player.turn_off
+  - target:
+      entity_id: light.licht_dartraum
+    data:
+      brightness_pct: 60
+    action: light.turn_on

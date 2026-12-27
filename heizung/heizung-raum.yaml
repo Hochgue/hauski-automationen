@@ -1,0 +1,81 @@
+# HausKI · Heizung: eine Automation pro Raum
+# Beschreibung: https://www.hauski.at/automationen/heizung/
+#
+# Voraussetzung: der Komfort-Sensor aus komfort-sensor.yaml.
+# Eigene Entitäten einsetzen (für jeden Raum eine Kopie):
+#   climate.heizkoerper_raum         Thermostat des Raums
+#   binary_sensor.hauski_komfort_raum Komfort-Sensor des Raums
+#   binary_sensor.fenster_raum       Fensterkontakt
+#   sensor.aussentemperatur          Außentemperatur
+# Zeiten und Temperaturen im Block "soll" sind Beispielwerte.
+# Befehle gehen nur raus, wenn sich wirklich etwas ändert (schont die Batterien).
+alias: Heizung Raum - Wochenplan / Komfort / Fenster / Außentemperatur
+description: >
+  Komfort bei Anwesenheit, sonst Wochenplan. Heizung AUS bei offenem
+  Fenster (2 Min) oder wenn es draußen warm genug ist.
+mode: queued
+max: 3
+triggers:
+  - trigger: time_pattern
+    minutes: /5
+  - trigger: homeassistant
+    event: start
+  - trigger: state
+    entity_id: binary_sensor.hauski_komfort_raum
+    to:
+      - "on"
+      - "off"
+  - trigger: state
+    entity_id: binary_sensor.fenster_raum
+    to: "on"
+    for:
+      minutes: 2
+  - trigger: state
+    entity_id: binary_sensor.fenster_raum
+    to: "off"
+conditions: []
+actions:
+  - variables:
+      klima: climate.heizkoerper_raum
+      fenster: binary_sensor.fenster_raum
+      komfort: "{{ is_state('binary_sensor.hauski_komfort_raum', 'on') }}"
+      aussen: "{{ states('sensor.aussentemperatur') | float(0) }}"
+      fenster_offen: >
+        {{ is_state(fenster, 'on') and
+           (now() - states[fenster].last_changed).total_seconds() >= 120 }}
+      zu_warm: >
+        {{ aussen > 12.5 or (aussen > 11.5 and is_state(klima, 'off')) }}
+      soll: >
+        {% set wd = now().weekday() %}
+        {% set t = now().strftime('%H:%M') %}
+        {% if wd < 5 %}
+          {% if t >= '22:00' or t < '06:00' %}18
+          {% elif t < '07:00' %}22
+          {% else %}{{ 23 if komfort else 20 }}
+          {% endif %}
+        {% else %}
+          {% if t >= '22:00' or t < '08:00' %}19
+          {% else %}{{ 23 if komfort else 21 }}
+          {% endif %}
+        {% endif %}
+  - if:
+      - "{{ zu_warm or fenster_offen }}"
+    then:
+      - if:
+          - "{{ not is_state(klima, 'off') }}"
+        then:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: "{{ klima }}"
+            data:
+              hvac_mode: "off"
+    else:
+      - if:
+          - "{{ not is_state(klima, 'heat') or state_attr(klima, 'temperature') | float(0) != soll | float }}"
+        then:
+          - action: climate.set_temperature
+            target:
+              entity_id: "{{ klima }}"
+            data:
+              hvac_mode: heat
+              temperature: "{{ soll | float }}"
