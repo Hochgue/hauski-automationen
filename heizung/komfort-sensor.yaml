@@ -9,12 +9,17 @@
 # Komfort. delay_on macht dasselbe sauber und übersteht jeden Neustart.
 #
 # Eigene Entitäten einsetzen:
-#   binary_sensor.praesenz_raum   Präsenzmelder (oder z. B. ein Lichtschalter)
-#   delay_on                      wie lange jemand da sein muss, bis Komfort gilt
+#   binary_sensor.praesenz_raum_zone_1/2  Präsenzmelder (eine oder mehrere Zonen,
+#                                         oder z. B. ein Lichtschalter)
+#   delay_on    wie lange jemand da sein muss, bis Komfort gilt
+#   delay_off   wie lange Komfort nach dem Verlassen noch bleibt (optional)
 - binary_sensor:
     - name: "HausKI Komfort Raum"
       unique_id: hauski_komfort_raum
       default_entity_id: binary_sensor.hauski_komfort_raum
       device_class: occupancy
-      state: "{{ is_state('binary_sensor.praesenz_raum', 'on') }}"
+      state: >
+        {{ is_state('binary_sensor.praesenz_raum_zone_1', 'on')
+           or is_state('binary_sensor.praesenz_raum_zone_2', 'on') }}
       delay_on: "00:02:00"
+      delay_off: "00:10:00"
