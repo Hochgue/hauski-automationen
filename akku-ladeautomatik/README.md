@@ -1,5 +1,7 @@
 # Akku-Ladegeräte schalten sich selbst ab
 
+![Akku-Ladegeräte schalten sich selbst ab](bilder/titelbild.jpg)
+
 Akku einstecken und vergessen: Ist der Akku voll, schaltet Home Assistant die Ladegeräte ab.
 Alle fünf Minuten wird kurz nachgesehen, ob ein neuer Akku eingesteckt wurde.
 
