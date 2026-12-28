@@ -1,0 +1,56 @@
+# HausKI · Akku-Ladegeräte schalten sich selbst ab
+# Beschreibung: https://www.hauski.at/automationen/akku-ladeautomatik/
+#
+# Eigene Entitäten einsetzen:
+#   switch.einhell_akkus           Zwischensteckdose, an der die Ladegeräte hängen
+#   sensor.einhell_akkus_leistung  Leistungsmessung dieser Steckdose (Watt)
+# Grenzwert 8 W: einmal für das eigene Ladegerät prüfen (Leistung mit vollem
+# Akku bzw. ohne Akku ablesen und etwas darüber ansetzen).
+alias: Einhell Akkus Ladeautomatik
+description: >
+  Schaltet die Einhell-Ladegeräte nach Ladeende ab und prüft regelmäßig, ob ein
+  neuer Akku eingesteckt wurde.
+triggers:
+  - trigger: numeric_state
+    entity_id:
+      - sensor.einhell_akkus_leistung
+    below: 8
+    for:
+      minutes: 10
+    id: ladeende
+  - trigger: time_pattern
+    minutes: /5
+    id: pruefung
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: ladeende
+          - condition: state
+            entity_id: switch.einhell_akkus
+            state: 'on'
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.einhell_akkus
+      - conditions:
+          - condition: trigger
+            id: pruefung
+          - condition: state
+            entity_id: switch.einhell_akkus
+            state: 'off'
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.einhell_akkus
+          - delay:
+              seconds: 30
+          - if:
+              - condition: numeric_state
+                entity_id: sensor.einhell_akkus_leistung
+                below: 8
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: switch.einhell_akkus
+mode: single
