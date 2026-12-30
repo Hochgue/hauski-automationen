@@ -1,0 +1,38 @@
+# HausKI · Heizung: Raumtemperatur an den Thermostat senden
+# Beschreibung: https://www.hauski.at/automationen/heizung/
+#
+# Für Thermostate, die nach einem externen Raumsensor regeln (z. B. Sonoff TRVZB
+# über Zigbee2MQTT). Der Thermostat braucht regelmäßig einen neuen Wert. Bleibt er
+# zu lange aus, schaltet der TRVZB auf "remote_source_offline" und regelt wieder
+# nach seinem eigenen Fühler am warmen Heizkörper.
+#
+# Wichtig:
+# - Nicht nur bei Änderung senden, sondern zusätzlich alle 5 Minuten. Nachts
+#   bleibt die Raumtemperatur oft lange gleich, dann käme sonst nichts.
+# - Keine Fenster-Bedingung. Das offene Fenster regelt die Raum-Automation.
+#   Hängt die Übertragung am Fenster, stoppt sie, sobald es offen ist oder der
+#   Kontakt kurz nicht erreichbar ist.
+# - Nur echte Werte senden (has_value), kein Ersatzwert wie 0 °C.
+#
+# Eigene Entitäten einsetzen (für jeden Raum eine Kopie):
+#   sensor.temperatur_raum                       Raumsensor
+#   number.heizkoerper_raum_external_temperature_input   Eingang "externe Temperatur" des Thermostats
+alias: Heizung Raum - Raumtemperatur an Thermostat
+description: >
+  Schickt die Temperatur des Raumsensors an den Thermostat, bei jeder Änderung
+  und zusätzlich alle 5 Minuten.
+mode: restart
+triggers:
+  - trigger: state
+    entity_id: sensor.temperatur_raum
+  - trigger: time_pattern
+    minutes: /5
+conditions:
+  - condition: template
+    value_template: "{{ has_value('sensor.temperatur_raum') }}"
+actions:
+  - action: number.set_value
+    target:
+      entity_id: number.heizkoerper_raum_external_temperature_input
+    data:
+      value: "{{ states('sensor.temperatur_raum') | float }}"
